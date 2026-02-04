@@ -1,0 +1,122 @@
+{
+  "family": {
+    "name": "SchoolINT Family",
+    "timezone": "America/Chicago",
+    "location": {
+      "city": "Minnetonka",
+      "state": "MN",
+      "zip": "55345"
+    }
+  },
+  "kids": {
+    "brady": {
+      "name": "Brady",
+      "grade": "1st Grade",
+      "school": {
+        "name": "Elm Creek Elementary",
+        "district": "ISD 279",
+        "address": "Osseo, MN",
+        "url": "https://ec.osseoschools.org"
+      },
+      "schedule": {
+        "days": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+        "school_year": {"start": "08/01/2025", "end": "06/15/2026"},
+        "times": {
+          "bus_pickup": "08:25 AM",
+          "school_start": "08:45 AM",
+          "lunch_start": "12:30 PM",
+          "lunch_end": "01:00 PM",
+          "recess_start": "01:00 PM",
+          "recess_end": "01:30 PM",
+          "school_end": "03:15 PM",
+          "bus_dropoff": "03:40 PM"
+        }
+      },
+      "teacher": "Mrs. Schulte",
+      "extracurriculars": [
+        {
+          "activity": "Shinobi Parkour",
+          "day": "Tuesday",
+          "time": "05:30 PM - 06:30 PM",
+          "location": "Shinobi Studio"
+        }
+      ]
+    },
+    "lydia": {
+      "name": "Lydia",
+      "grade": "Pre-K",
+      "school": {
+        "name": "KinderCare Champlin",
+        "address": "Champlin, MN",
+        "url": "https://www.kindercare.com/our-centers/champlin/mn/301477"
+      },
+      "schedule": {
+        "days": ["Monday", "Wednesday", "Friday"],
+        "times": {
+          "dropoff": "08:00 AM",
+          "pickup": "04:00 PM"
+        },
+        "alternating_care": {
+          "Tuesday": "Grandma Vicki",
+          "Thursday": "Grandma Mary"
+        }
+      },
+      "extracurriculars": [
+        {
+          "activity": "Gymnastics",
+          "day": "Monday",
+          "time": "07:15 PM - 08:10 PM",
+          "location": "Gymnastics Center"
+        }
+      ]
+    }
+  },
+  "data_sources": {
+    "weather": {
+      "enabled": true,
+      "provider": "openweathermap",
+      "frequency_minutes": 10,
+      "units": "imperial"
+    },
+    "social_media": {
+      "enabled": true,
+      "sources": ["@ElmCreekElem", "@ISD279"],
+      "frequency_minutes": 30
+    },
+    "school_website": {
+      "enabled": true,
+      "urls": [
+        "https://www.osseoschools.org",
+        "https://ec.osseoschools.org"
+      ],
+      "frequency_minutes": 60
+    },
+    "youtube": {
+      "enabled": true,
+      "channel": "@ISD279",
+      "frequency_hours": 24
+    },
+    "lunch_menu": {
+      "enabled": true,
+      "provider": "mealviewer",
+      "frequency_hours": 168
+    },
+    "calendar": {
+      "enabled": true,
+      "frequency_hours": 24
+    }
+  },
+  "firebase": {
+    "project_id": "schoolint-dashboard",
+    "collections": {
+      "raw_data": "raw_data",
+      "processed_data": "processed_data",
+      "config": "config"
+    }
+  },
+  "api": {
+    "host": "0.0.0.0",
+    "port": 8000,
+    "cors_origins": ["*"]
+  }
+}
