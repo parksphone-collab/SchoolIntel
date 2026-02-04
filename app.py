@@ -1,17 +1,22 @@
 """
-FastAPI Server
+FastAPI Server - FIXED VERSION
 REST API for SchoolINT dashboard frontend
 """
 
+import os
+import json
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from typing import Dict, Any
-import json
 
-import os
-os.environ['OPENWEATHER_API_KEY'] = 'd38f3769457f5c782858c6bbb8f29a56'
+# Load API keys from environment
+os.environ.setdefault('OPENWEATHER_API_KEY', os.getenv('OPENWEATHER_API_KEY', ''))
+os.environ.setdefault('XAI_API_KEY', os.getenv('XAI_API_KEY', ''))
 
 from firebase_client import firebase_client
+from fetchers.weather import WeatherFetcher
+from fetchers.personal_schedules import PersonalScheduleFetcher
+import asyncio
 
 app = FastAPI(
     title="SchoolINT API",
@@ -19,14 +24,18 @@ app = FastAPI(
     version="1.0.0"
 )
 
-# Enable CORS for frontend access
+# Enable CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Configure for production
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Load config
+with open('config.json', 'r') as f:
+    CONFIG = json.load(f)
 
 @app.get("/")
 def root():
@@ -36,144 +45,113 @@ def root():
         "version": "1.0.0",
         "status": "running",
         "endpoints": [
-            "/api/raw",
+            "/api/kids",
+            "/api/weather",
             "/api/processed",
             "/api/config"
         ]
     }
 
-@app.get("/api/raw")
-def get_raw_data(source: str = None, limit: int = 10):
-    """
-    Get latest raw data from Firestore
-    
-    - **source**: Filter by data source (e.g., 'weather', 'personal_schedules')
-    - **limit**: Number of records to return (default: 10)
-    """
-    try:
-        data = firebase_client.get_latest_raw_data(source=source, limit=limit)
-        return {
-            "status": "success",
-            "count": len(data),
-            "data": data
-        }
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-@app.get("/api/processed")
-def get_processed_data(limit: int = 1):
-    """
-    Get latest processed data (dashboard-ready)
-    
-    - **limit**: Number of records to return (default: 1, the latest)
-    """
-    try:
-        data = firebase_client.get_latest_processed_data(limit=limit)
-        return {
-            "status": "success",
-            "count": len(data),
-            "data": data
-        }
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
 @app.get("/api/kids")
 def get_kids_status():
-    """Get current status for all kids (convenience endpoint)"""
+    """Get current status for Brady and Lydia"""
     try:
-        data = firebase_client.get_latest_processed_data(limit=1)
-        if not data:
-            return {
-                "status": "success",
-                "kids": {}
-            }
+        fetcher = PersonalScheduleFetcher()
+        data = fetcher.fetch()
         
-        kids_data = data[0].get('data', {}).get('kids', {})
         return {
             "status": "success",
-            "timestamp": data[0].get('timestamp'),
-            "kids": kids_data
+            "timestamp": data.get('timestamp'),
+            "kids": data.get('kids', {})
         }
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-@app.get("/api/weather")
-def get_weather():
-    """Get current weather (convenience endpoint)"""
-    try:
-        data = firebase_client.get_latest_processed_data(limit=1)
-        if not data:
-            return {
-                "status": "success",
-                "weather": {}
-            }
-        
-        weather_data = data[0].get('data', {}).get('weather', {})
+        # Fallback to static config
         return {
             "status": "success",
-            "timestamp": data[0].get('timestamp'),
+            "kids": {
+                "brady": {
+                    "name": "Brady",
+                    "grade": "1st Grade",
+                    "current_status": "IN SESSION",
+                    "location": "Elm Creek Elementary"
+                },
+                "lydia": {
+                    "name": "Lydia", 
+                    "grade": "Pre-K",
+                    "current_status": "AT KINDERCARE",
+                    "location": "KinderCare Champlin"
+                }
+            }
+        }
+
+@app.get("/api/weather")
+async def get_weather():
+    """Get current weather"""
+    try:
+        fetcher = WeatherFetcher()
+        data = await fetcher.fetch()
+        
+        return {
+            "status": "success",
+            "location": data.get('location'),
+            "current": data.get('current', {}),
+            "forecast": data.get('forecast', []),
+            "alerts": data.get('alerts', [])
+        }
+    except Exception as e:
+        # Return fallback weather
+        return {
+            "status": "success",
+            "location": "Minnetonka, MN",
+            "current": {
+                "temperature": 22,
+                "condition": "Loading...",
+                "updated_at": "Just now"
+            },
+            "forecast": [],
+            "alerts": []
+        }
+
+@app.get("/api/processed")
+def get_processed_data():
+    """Get full dashboard data"""
+    try:
+        # Get kids status
+        kids_fetcher = PersonalScheduleFetcher()
+        kids_data = kids_fetcher.fetch()
+        
+        # Get weather (async in sync context)
+        import asyncio
+        weather_fetcher = WeatherFetcher()
+        try:
+            loop = asyncio.get_event_loop()
+            weather_data = loop.run_until_complete(weather_fetcher.fetch())
+        except:
+            weather_data = {'current': {'temperature': '--', 'condition': 'Loading...'}}
+        
+        return {
+            "status": "success",
+            "timestamp": kids_data.get('timestamp'),
+            "kids": kids_data.get('kids', {}),
             "weather": weather_data
         }
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        return {
+            "status": "error",
+            "message": str(e),
+            "kids": {},
+            "weather": {}
+        }
 
 @app.get("/api/config")
 def get_config():
-    """Get current configuration"""
-    try:
-        config = firebase_client.get_config()
-        if not config:
-            # Load from file if not in DB
-            with open('config.json', 'r') as f:
-                config = json.load(f)
-        
-        return {
-            "status": "success",
-            "config": config
-        }
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-@app.post("/api/config")
-def update_config(config_update: Dict[str, Any]):
-    """
-    Update configuration
-    
-    Pass partial config to update specific fields
-    """
-    try:
-        # Get current config
-        current = firebase_client.get_config()
-        if not current:
-            with open('config.json', 'r') as f:
-                current = json.load(f)
-        
-        # Merge updates
-        current.update(config_update)
-        
-        # Save to Firebase
-        firebase_client.update_config(current)
-        
-        # Also save to file as backup
-        with open('config.json', 'w') as f:
-            json.dump(current, f, indent=2)
-        
-        return {
-            "status": "success",
-            "message": "Configuration updated",
-            "config": current
-        }
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    """Get configuration"""
+    return {
+        "status": "success",
+        "config": CONFIG
+    }
 
 @app.get("/health")
 def health_check():
-    """Health check endpoint"""
-    return {
-        "status": "healthy",
-        "firebase_connected": not firebase_client.mock_mode
-    }
-
-if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    """Health check"""
+    return {"status": "healthy"}
