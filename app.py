@@ -8,6 +8,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from typing import Dict, Any
 import json
 
+import os
+os.environ['OPENWEATHER_API_KEY'] = 'd38f3769457f5c782858c6bbb8f29a56'
+
 from firebase_client import firebase_client
 
 app = FastAPI(
