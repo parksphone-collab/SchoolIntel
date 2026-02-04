@@ -18,10 +18,10 @@
 - **Start Command:** `uvicorn app:app --host 0.0.0.0 --port $PORT`
 - **Plan:** Free
 
-### 4. Environment Variables (Add these in Render dashboard)
+### 4. Environment Variables (Add these in Render dashboard - SECURE)
 ```
-OPENWEATHER_API_KEY=d38f3769457f5c782858c6bbb8f29a56
-XAI_API_KEY=xai-bRKaRW0sBwqr1DE3m4Mno2PylhXkf37nYTgBRqbRO2tZpMdqXiUQdrvKXhFrv3bsvUKtEwMg6i87n6c2
+OPENWEATHER_API_KEY=your_key_here
+XAI_API_KEY=your_key_here
 FIREBASE_CREDENTIALS_PATH=mock
 ```
 
